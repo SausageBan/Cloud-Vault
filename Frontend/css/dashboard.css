@@ -212,9 +212,13 @@
 
 /* Dropzone */
 .ae-dropzone {
+  appearance: none;
+  width: 100%;
   border: 1.5px dashed var(--ae-glass-border);
   border-radius: 12px;
   background: linear-gradient(135deg, rgba(28, 35, 59, 0.5), rgba(13, 20, 36, 0.62));
+  color: var(--ae-text-main);
+  font: inherit;
   padding: 28px 20px;
   text-align: center;
   cursor: pointer;
