@@ -1,0 +1,181 @@
+.ae-auth-body {
+  min-height: 100vh;
+  background: var(--ae-gradient-app);
+  background-attachment: fixed;
+  color: var(--ae-text-main);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px 16px;
+}
+
+.ae-auth-container {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.ae-auth-container.wide {
+  max-width: 480px;
+}
+
+.ae-auth-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  text-decoration: none;
+  color: var(--ae-text-main);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ae-auth-card {
+  background: var(--ae-gradient-surface);
+  border: 1px solid var(--ae-glass-border);
+  border-radius: var(--ae-radius-card);
+  padding: 28px 26px;
+  box-shadow: var(--ae-glass-shadow);
+  backdrop-filter: blur(24px) saturate(145%);
+}
+
+.ae-auth-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 6px;
+  color: var(--ae-text-main);
+}
+
+.ae-auth-subtitle {
+  font-size: 14px;
+  color: var(--ae-text-muted);
+  margin: 0 0 22px;
+}
+
+.ae-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ae-text-main);
+  margin-bottom: 6px;
+}
+
+.ae-password-wrap {
+  position: relative;
+}
+
+.ae-password-wrap .ae-input {
+  padding-right: 42px;
+}
+
+.ae-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--ae-text-muted);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ae-password-toggle:hover,
+.ae-password-toggle:focus {
+  color: var(--ae-text-main);
+  background-color: var(--ae-bg-surface-hover);
+  outline: none;
+}
+
+.ae-field-error {
+  font-size: 12.5px;
+  color: var(--ae-danger);
+  margin-top: 5px;
+}
+
+.ae-input.is-invalid {
+  border-color: var(--ae-danger);
+}
+
+.ae-input.is-invalid:focus {
+  box-shadow: 0 0 0 3px rgba(225, 91, 100, 0.2);
+}
+
+/* Password Strength Bar */
+.ae-strength-meter {
+  margin-top: 8px;
+}
+
+.ae-strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  height: 5px;
+  margin-bottom: 5px;
+}
+
+.ae-strength-seg {
+  background-color: var(--ae-bg-app);
+  border: 1px solid var(--ae-border);
+  border-radius: 999px;
+  transition: background-color 0.2s ease;
+}
+
+.ae-strength-seg.weak {
+  background-color: var(--ae-danger);
+  border-color: var(--ae-danger);
+}
+
+.ae-strength-seg.fair {
+  background-color: var(--ae-warning);
+  border-color: var(--ae-warning);
+}
+
+.ae-strength-seg.good {
+  background-color: var(--ae-primary);
+  border-color: var(--ae-primary);
+}
+
+.ae-strength-seg.strong {
+  background-color: var(--ae-success);
+  border-color: var(--ae-success);
+}
+
+.ae-strength-label {
+  font-size: 12px;
+  color: var(--ae-text-muted);
+}
+
+.ae-auth-footer-note {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--ae-text-muted);
+  margin-top: 18px;
+}
+
+.ae-auth-footer-note a {
+  color: var(--ae-primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.ae-auth-footer-note a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 575.98px) {
+  .ae-auth-card {
+    padding: 22px 18px;
+  }
+  .ae-auth-title {
+    font-size: 21px;
+  }
+}

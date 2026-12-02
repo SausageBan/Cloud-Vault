@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Management — Aether</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="../../css/dashboard.css">
+  <link rel="stylesheet" href="../../css/responsive.css">
+</head>
+<body id="aeAdminUsersPage">
+  <div class="ae-shell">
+    <div id="aeSidebarMount"></div>
+
+    <div class="ae-main-wrapper">
+      <div id="aeHeaderMount"></div>
+
+      <main class="ae-content">
+        <div class="ae-page-header">
+          <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <h1 class="ae-page-title">User Management</h1>
+              <span id="aeAdminUsersMockBadge" class="ae-pill ae-pill-mock d-none">
+                <i class="bi bi-cpu"></i> Mock Data Mode
+              </span>
+            </div>
+            <p class="ae-page-subtitle">Manage user roles, account status, and individual storage quotas.</p>
+          </div>
+        </div>
+
+        <section class="ae-card mb-4" aria-label="Filter users">
+          <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-7">
+              <label for="aeAdminUserSearch" class="form-label small text-muted mb-1">Search name or email</label>
+              <input type="search" id="aeAdminUserSearch" class="ae-input" placeholder="e.g. Harish, teammate@aether.cloud...">
+            </div>
+            <div class="col-12 col-md-5">
+              <label for="aeAdminUserStatusFilter" class="form-label small text-muted mb-1">Account Status</label>
+              <select id="aeAdminUserStatusFilter" class="ae-input">
+                <option value="all">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Suspended">Suspended</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="ae-card" aria-label="Users Table">
+          <div class="ae-table-wrap">
+            <table class="ae-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Quota Usage</th>
+                  <th>Last Active</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="aeAdminUsersBody">
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">Loading users...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div class="modal fade" id="aeEditUserModal" tabindex="-1" aria-labelledby="aeEditUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content ae-modal">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title fs-5" id="aeEditUserModalLabel">Manage User Account</h2>
+            <div class="small text-muted mt-1" id="aeEditUserTarget"></div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="aeEditUserForm">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="aeEditUserRole" class="form-label small text-muted">Role</label>
+              <select id="aeEditUserRole" class="ae-input">
+                <option value="user">User</option>
+                <option value="admin">Administrator</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="aeEditUserStatus" class="form-label small text-muted">Account Status</label>
+              <select id="aeEditUserStatus" class="ae-input">
+                <option value="Active">Active</option>
+                <option value="Suspended">Suspended</option>
+              </select>
+            </div>
+            <div>
+              <label for="aeEditUserQuotaGb" class="form-label small text-muted">Storage Quota (GB)</label>
+              <input type="number" id="aeEditUserQuotaGb" class="ae-input" step="0.5" min="1" max="1000" required>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-ae-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" id="aeSaveUserEditBtn" class="btn-ae-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../js/app.js"></script>
+  <script src="../../js/admin.js"></script>
+</body>
+</html>

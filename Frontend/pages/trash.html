@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trash — Aether</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body id="aeTrashPage">
+  <div class="ae-shell">
+    <div id="aeSidebarMount"></div>
+
+    <div class="ae-main-wrapper">
+      <div id="aeHeaderMount"></div>
+
+      <main class="ae-content">
+        <div class="ae-page-header">
+          <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <h1 class="ae-page-title">Trash</h1>
+              <span id="aeTrashMockBadge" class="ae-pill ae-pill-mock d-none" title="Connected to isolated mock data in js/app.js">
+                <i class="bi bi-cpu"></i> Mock Data Mode
+              </span>
+            </div>
+            <p class="ae-page-subtitle">Restore deleted files back to My Files or permanently remove them to free quota.</p>
+          </div>
+
+          <div class="d-flex gap-2">
+            <a href="my-files.html" class="btn-ae-secondary">
+              <i class="bi bi-folder2-open"></i>
+              <span>My Files</span>
+            </a>
+            <button type="button" id="aeEmptyTrashBtn" class="btn-ae-secondary" style="border-color: rgba(225, 91, 100, 0.45); color: var(--ae-danger);">
+              <i class="bi bi-trash3"></i>
+              <span>Empty Trash</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="aeTrashErrorAlert" class="alert alert-danger d-none" role="alert"></div>
+
+        <!-- Search & Sort Bar -->
+        <section class="ae-card mb-4" aria-label="Search and sort trashed files">
+          <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-6">
+              <label for="aeTrashSearchInput" class="form-label small text-muted mb-1">Search trashed files</label>
+              <input type="search" id="aeTrashSearchInput" class="ae-input" placeholder="Search by file name...">
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-4">
+              <label for="aeTrashSortSelect" class="form-label small text-muted mb-1">Sort By</label>
+              <select id="aeTrashSortSelect" class="ae-input">
+                <option value="date-desc">Deleted newest first</option>
+                <option value="date-asc">Deleted oldest first</option>
+                <option value="name-asc">Name (A–Z)</option>
+                <option value="name-desc">Name (Z–A)</option>
+                <option value="size-desc">Size (Largest)</option>
+                <option value="size-asc">Size (Smallest)</option>
+              </select>
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-2">
+              <button type="button" id="aeResetTrashFiltersBtn" class="btn-ae-secondary w-100">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Trashed Files Table -->
+        <section class="ae-card" aria-label="Trashed Files">
+          <div class="ae-card-header">
+            <div>
+              <h2 class="ae-card-title">Deleted Items</h2>
+              <p class="ae-card-subtitle" id="aeTrashCountLabel">Loading trash items...</p>
+            </div>
+          </div>
+
+          <div class="ae-table-wrap" id="aeTrashTableWrap">
+            <table class="ae-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Deleted</th>
+                  <th>Size</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="aeTrashBody">
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted">Loading trash items...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="aeTrashEmptyState" class="text-center py-5 d-none">
+            <i class="bi bi-trash3 text-muted fs-1 d-block mb-2"></i>
+            <h3 class="h6 text-white mb-1">Trash is empty</h3>
+            <p class="small text-muted mb-0">Files you delete from My Files appear here until restored or permanently deleted.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal fade" id="aeConfirmPermDeleteModal" tabindex="-1" aria-labelledby="aeConfirmPermDeleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content ae-modal">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="aeConfirmPermDeleteModalLabel">Delete Permanently</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted mb-2" id="aePermDeleteMessage">This action cannot be undone and will free storage quota.</p>
+          <div class="ae-confirm-target p-3 rounded small fw-medium" id="aePermDeleteTarget"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ae-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" id="aeConfirmPermDeleteBtn" class="btn-ae-primary btn-ae-danger">
+            Delete Permanently
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/storage.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+.ae-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 13, 23, 0.65);
+  z-index: 1035;
+  display: none;
+}
+
+.ae-sidebar-backdrop.show {
+  display: block;
+}
+
+@media (max-width: 991.98px) {
+  .ae-sidebar {
+    transform: translateX(-100%);
+  }
+
+  .ae-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .ae-main-wrapper {
+    margin-left: 0;
+  }
+
+  .ae-header {
+    padding: 0 18px;
+  }
+
+  .ae-content {
+    padding: 20px 18px 36px;
+  }
+
+  .ae-header-search {
+    width: 190px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .ae-header-search {
+    display: none;
+  }
+
+  .ae-page-title {
+    font-size: 22px;
+  }
+}
