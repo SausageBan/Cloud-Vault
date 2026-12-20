@@ -52,11 +52,9 @@ const AetherSharing = (() => {
                   >
                 </div>
                 <div class="col-12 col-sm-3">
-                  <label for="aeShareRecipientRole" class="form-label small text-muted mb-1">Permission</label>
-                  <select id="aeShareRecipientRole" class="ae-input">
-                    <option value="Viewer">Viewer</option>
-                    <option value="Editor">Editor</option>
-                  </select>
+                  <label class="form-label small text-muted mb-1">Permission</label>
+                  <div class="ae-input d-flex align-items-center" aria-label="Permission: Viewer">Viewer — view and download</div>
+                  <input type="hidden" id="aeShareRecipientRole" value="Viewer">
                 </div>
                 <div class="col-12 col-sm-2">
                   <button type="submit" id="aeAddShareSubmitBtn" class="btn-ae-primary w-100">
@@ -185,36 +183,9 @@ const AetherSharing = (() => {
       const right = document.createElement('div');
       right.className = 'd-flex align-items-center gap-2';
 
-      const roleSelect = document.createElement('select');
-      roleSelect.className = 'ae-input';
-      roleSelect.style.height = '32px';
-      roleSelect.style.padding = '0 10px';
-      roleSelect.style.fontSize = '12.5px';
-      roleSelect.style.width = 'auto';
-      roleSelect.setAttribute('aria-label', `Role for ${grant.email}`);
-
-      ['Viewer', 'Editor'].forEach((r) => {
-        const opt = document.createElement('option');
-        opt.value = r;
-        opt.textContent = r;
-        if (grant.role === r) opt.selected = true;
-        roleSelect.appendChild(opt);
-      });
-
-      roleSelect.addEventListener('change', async () => {
-        const nextRole = roleSelect.value;
-        roleSelect.disabled = true;
-        try {
-          const res = await AetherApp.updateShareRole(activeFile.id, grant.grantId, nextRole);
-          activeGrants = res.data || activeGrants;
-          AetherApp.showToast(`Updated ${grant.email} to ${nextRole}.`, 'success');
-        } catch (err) {
-          AetherApp.showToast(err.message || 'Failed to update permission.', 'danger');
-          roleSelect.value = grant.role;
-        } finally {
-          roleSelect.disabled = false;
-        }
-      });
+      const roleBadge = document.createElement('span');
+      roleBadge.className = 'ae-pill ae-pill-shared';
+      roleBadge.textContent = 'Viewer';
 
       const revokeBtn = document.createElement('button');
       revokeBtn.type = 'button';
@@ -235,7 +206,7 @@ const AetherSharing = (() => {
         }
       });
 
-      right.appendChild(roleSelect);
+      right.appendChild(roleBadge);
       right.appendChild(revokeBtn);
 
       row.appendChild(left);
@@ -422,8 +393,7 @@ const AetherSharing = (() => {
 
         const tdRole = document.createElement('td');
         const pill = document.createElement('span');
-        const isEditor = item.role === 'Editor';
-        pill.className = `ae-pill ${isEditor ? 'ae-pill-shared' : 'ae-pill-private'}`;
+        pill.className = 'ae-pill ae-pill-shared';
         pill.textContent = item.role || 'Viewer';
         tdRole.appendChild(pill);
 
@@ -450,7 +420,7 @@ const AetherSharing = (() => {
             if (res.isMock) {
               AetherApp.showToast(res.message, 'info');
             } else if (res.downloadUrl) {
-              window.location.assign(res.downloadUrl);
+              AetherApp.saveDownload(res.downloadUrl, res.fileName || file.name);
             }
           } catch (err) {
             AetherApp.showToast(err.message, 'danger');

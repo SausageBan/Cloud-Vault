@@ -10,12 +10,13 @@
 
 const AetherApp = (() => {
   const CONFIG = {
-    USE_MOCK_DATA: true,
+    USE_MOCK_DATA: false,
     BASE_URL: 'http://localhost:5000/api/v1',
     MOCK_DELAY_MS: 350,
     MAX_UPLOAD_BYTES: 100 * 1024 * 1024, // 100 MB frontend UX check (backend enforces)
     ALLOWED_EXTENSIONS: ['pdf', 'docx', 'xlsx', 'pptx', 'png', 'jpg', 'jpeg', 'zip', 'txt', 'csv']
   };
+  const TOKEN_KEY = 'aether_token';
 
   // Isolated mock data for frontend preview
   const mockStore = {
@@ -377,6 +378,10 @@ const AetherApp = (() => {
     if (!(options.body instanceof FormData)) {
       defaultHeaders['Content-Type'] = 'application/json';
     }
+    const token = window.localStorage.getItem(TOKEN_KEY);
+    if (token) {
+      defaultHeaders.Authorization = `Bearer ${token}`;
+    }
 
     const response = await fetch(url, {
       credentials: 'include',
@@ -388,6 +393,7 @@ const AetherApp = (() => {
     });
 
     if (response.status === 401) {
+      window.localStorage.removeItem(TOKEN_KEY);
       window.dispatchEvent(new CustomEvent('aether:session-expired'));
       throw new Error('Your session has expired. Please sign in again.');
     }
@@ -398,7 +404,7 @@ const AetherApp = (() => {
 
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(payload.message || `Request failed (${response.status})`);
+      throw new Error(payload.error || payload.message || `Request failed (${response.status})`);
     }
     return payload;
   }
@@ -423,10 +429,21 @@ const AetherApp = (() => {
       };
     }
 
+    window.localStorage.removeItem(TOKEN_KEY);
     const data = await request('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password, rememberMe })
     });
+    if (data.token) window.localStorage.setItem(TOKEN_KEY, data.token);
+    return { isMock: false, data };
+  }
+
+  async function verifyLoginOtp({ mfaToken, code }) {
+    const data = await request('/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ mfaToken, code })
+    });
+    if (data.token) window.localStorage.setItem(TOKEN_KEY, data.token);
     return { isMock: false, data };
   }
 
@@ -447,6 +464,7 @@ const AetherApp = (() => {
       method: 'POST',
       body: JSON.stringify({ fullName, email, password })
     });
+    if (data.token) window.localStorage.setItem(TOKEN_KEY, data.token);
     return { isMock: false, data };
   }
 
@@ -455,7 +473,11 @@ const AetherApp = (() => {
       await sleep(120);
       return { isMock: true };
     }
-    await request('/auth/logout', { method: 'POST' });
+    try {
+      await request('/auth/logout', { method: 'POST' });
+    } finally {
+      window.localStorage.removeItem(TOKEN_KEY);
+    }
     return { isMock: false };
   }
 
@@ -465,10 +487,37 @@ const AetherApp = (() => {
       return { isMock: true, data: { ...mockStore.currentUser } };
     }
     const data = await request('/auth/me');
-    return { isMock: false, data };
+    const user = data.user || data;
+    return {
+      isMock: false,
+      data: {
+        ...user,
+        name: user.name || user.fullName || (user.email ? user.email.split('@')[0] : 'Aether User'),
+        role: user.role || 'user',
+        initials: computeInitials(user.name || user.fullName || user.email)
+      }
+    };
   }
 
   // --- Dashboard & File Methods ---
+
+  function normalizeBackendFile(row) {
+    const name = row.file_name || row.name || 'Untitled file';
+    const extension = name.includes('.') ? name.split('.').pop().toUpperCase() : 'FILE';
+    return {
+      id: String(row.id),
+      name,
+      mimeType: row.mime_type || row.mimeType || 'application/octet-stream',
+      extension,
+      sizeBytes: Number(row.file_size || row.sizeBytes || 0),
+      updatedAt: row.updated_at || row.updatedAt || row.created_at || new Date().toISOString(),
+      deletedAt: row.deleted_at || row.deletedAt || null,
+      originalOwner: row.original_owner || row.owner || '',
+      sharingStatus: Number(row.shared_count || row.sharedCount || 0) > 0 ? 'Shared' : 'Private',
+      sharedCount: Number(row.shared_count || row.sharedCount || 0),
+      owner: ''
+    };
+  }
 
   async function getDashboardData() {
     if (CONFIG.USE_MOCK_DATA) {
@@ -489,8 +538,29 @@ const AetherApp = (() => {
         }
       };
     }
-    const data = await request('/dashboard');
-    return { isMock: false, data };
+    const data = await request('/files');
+    const recentFiles = (data.files || []).map(normalizeBackendFile);
+    const usedBytes = recentFiles.reduce((sum, file) => sum + file.sizeBytes, 0);
+    const totalBytes = 10 * 1024 * 1024 * 1024;
+    return {
+      isMock: false,
+      data: {
+        metrics: {
+          totalFiles: recentFiles.length,
+          sharedFiles: recentFiles.filter((file) => file.sharedCount > 0).length,
+          usedBytes,
+          totalBytes
+        },
+        recentFiles,
+        recentActivity: recentFiles.slice(0, 5).map((file, index) => ({
+          id: `act_${file.id}_${index}`,
+          action: 'Stored file',
+          target: file.name,
+          detail: 'Available in PostgreSQL and Google Drive',
+          timestamp: file.updatedAt
+        }))
+      }
+    };
   }
 
   async function getMyFiles() {
@@ -505,7 +575,19 @@ const AetherApp = (() => {
       };
     }
     const data = await request('/files');
-    return { isMock: false, data };
+    return {
+      isMock: false,
+      data: {
+        files: (data.files || []).map(normalizeBackendFile),
+        quota: {
+          usedBytes: (data.files || []).reduce(
+            (sum, file) => sum + Number(file.file_size || file.sizeBytes || 0),
+            0
+          ),
+          totalBytes: 10 * 1024 * 1024 * 1024
+        }
+      }
+    };
   }
 
   async function uploadFiles(fileList, onProgress) {
@@ -522,7 +604,7 @@ const AetherApp = (() => {
       if (file.size > CONFIG.MAX_UPLOAD_BYTES) {
         throw new Error(`"${file.name}" exceeds the 100 MB upload limit.`);
       }
-      if (mockStore.quota.usedBytes + file.size > mockStore.quota.totalBytes) {
+      if (CONFIG.USE_MOCK_DATA && mockStore.quota.usedBytes + file.size > mockStore.quota.totalBytes) {
         throw new Error('Storage quota exceeded. Free up space before uploading.');
       }
     }
@@ -562,15 +644,22 @@ const AetherApp = (() => {
       return { isMock: true, data: uploaded };
     }
 
-    const formData = new FormData();
-    filesArray.forEach((f) => formData.append('files', f));
-    if (typeof onProgress === 'function') onProgress(50);
-    const data = await request('/files/upload', {
-      method: 'POST',
-      body: formData
-    });
+    const uploaded = [];
+    for (let index = 0; index < filesArray.length; index += 1) {
+      const file = filesArray[index];
+      const formData = new FormData();
+      formData.append('file', file);
+      if (typeof onProgress === 'function') {
+        onProgress(Math.round(((index + 0.5) / filesArray.length) * 100));
+      }
+      const data = await request('/files/upload', {
+        method: 'POST',
+        body: formData
+      });
+      if (data.file) uploaded.push(normalizeBackendFile(data.file));
+    }
     if (typeof onProgress === 'function') onProgress(100);
-    return { isMock: false, data };
+    return { isMock: false, data: uploaded };
   }
 
   async function renameFile(fileId, newName) {
@@ -653,7 +742,42 @@ const AetherApp = (() => {
       };
     }
 
-    return request(`/files/${encodeURIComponent(fileId)}/download`);
+    const url = `${CONFIG.BASE_URL}/files/${encodeURIComponent(fileId)}/download`;
+    const token = window.localStorage.getItem(TOKEN_KEY);
+    const response = await fetch(url, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    if (response.status === 401) {
+      window.localStorage.removeItem(TOKEN_KEY);
+      window.dispatchEvent(new CustomEvent('aether:session-expired'));
+      throw new Error('Your session has expired. Please sign in again.');
+    }
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error || payload.message || 'Download failed.');
+    }
+    const blob = await response.blob();
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+    const fileName = filenameMatch ? filenameMatch[1] : `file-${fileId}`;
+    return {
+      isMock: false,
+      fileName,
+      downloadUrl: URL.createObjectURL(blob)
+    };
+  }
+
+  function saveDownload(downloadUrl, fileName) {
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = fileName || 'download';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    if (downloadUrl.startsWith('blob:')) {
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    }
   }
 
   // --- Sharing Methods ---
@@ -671,7 +795,20 @@ const AetherApp = (() => {
     }
 
     const data = await request('/files/shared-with-me');
-    return { isMock: false, data };
+    return {
+      isMock: false,
+      data: {
+        ...data,
+        files: (data.files || []).map((row) => ({
+          ...normalizeBackendFile(row),
+          owner: row.owner || row.ownerEmail || 'Owner',
+          ownerEmail: row.ownerEmail || '',
+          role: row.role || 'Viewer',
+          sharedAt: row.sharedAt || row.updatedAt,
+          grantId: String(row.shareId || '')
+        }))
+      }
+    };
   }
 
   async function getFileAccessList(fileId) {
@@ -688,9 +825,9 @@ const AetherApp = (() => {
     return { isMock: false, data: data.shares || data || [] };
   }
 
-  async function shareFileWithUser(fileId, { email, role = 'Viewer' }) {
+  async function shareFileWithUser(fileId, { email }) {
     const normalizedEmail = (email || '').trim().toLowerCase();
-    const normalizedRole = role === 'Editor' ? 'Editor' : 'Viewer';
+    const normalizedRole = 'Viewer';
 
     if (CONFIG.USE_MOCK_DATA) {
       await sleep(220);
@@ -738,43 +875,7 @@ const AetherApp = (() => {
       method: 'POST',
       body: JSON.stringify({ email: normalizedEmail, role: normalizedRole })
     });
-    return { isMock: false, data };
-  }
-
-  async function updateShareRole(fileId, grantId, role) {
-    const normalizedRole = role === 'Editor' ? 'Editor' : 'Viewer';
-
-    if (CONFIG.USE_MOCK_DATA) {
-      await sleep(160);
-      const list = mockStore.fileAccessMap[fileId] || [];
-      const target = list.find((g) => g.grantId === grantId);
-      if (!target) throw new Error('Access entry not found.');
-      target.role = normalizedRole;
-      target.sharedAt = new Date().toISOString();
-
-      const file = mockStore.files.find((f) => f.id === fileId);
-      if (file) {
-        mockStore.recentActivity.unshift({
-          id: `act_${Date.now()}`,
-          action: 'Updated permission (Mock)',
-          target: file.name,
-          detail: `Set ${target.email} to ${normalizedRole}`,
-          timestamp: new Date().toISOString()
-        });
-      }
-
-      persistMockState();
-      return { isMock: true, data: list.map((g) => ({ ...g })) };
-    }
-
-    const data = await request(
-      `/files/${encodeURIComponent(fileId)}/shares/${encodeURIComponent(grantId)}`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify({ role: normalizedRole })
-      }
-    );
-    return { isMock: false, data };
+    return { isMock: false, data: data.shares || [] };
   }
 
   async function revokeShareAccess(fileId, grantId) {
@@ -805,7 +906,7 @@ const AetherApp = (() => {
       `/files/${encodeURIComponent(fileId)}/shares/${encodeURIComponent(grantId)}`,
       { method: 'DELETE' }
     );
-    return { isMock: false, data };
+    return { isMock: false, data: data.shares || [] };
   }
 
   async function removeSharedWithMeItem(sharedFileId) {
@@ -846,7 +947,17 @@ const AetherApp = (() => {
     }
 
     const data = await request('/files/trash');
-    return { isMock: false, data };
+    return {
+      isMock: false,
+      data: {
+        ...data,
+        files: (data.files || []).map(normalizeBackendFile),
+        quota: data.quota || {
+          usedBytes: 0,
+          totalBytes: 10 * 1024 * 1024 * 1024
+        }
+      }
+    };
   }
 
   async function restoreTrashFile(trashFileId) {
@@ -1152,6 +1263,10 @@ const AetherApp = (() => {
     onSearch = null
   } = {}) {
     const prefix = getFrontendRootPrefix();
+    if (!CONFIG.USE_MOCK_DATA && !window.localStorage.getItem(TOKEN_KEY)) {
+      window.location.replace(`${prefix}login.html`);
+      return { name: 'Guest User', role: 'user', initials: 'GU' };
+    }
     const navItems = buildNavItems(prefix);
 
     let user = { name: 'Guest User', role: 'user', initials: 'GU' };
@@ -1160,6 +1275,11 @@ const AetherApp = (() => {
       user = res.data;
     } catch (err) {
       showToast(err.message, 'danger');
+      if (!CONFIG.USE_MOCK_DATA) {
+        window.localStorage.removeItem(TOKEN_KEY);
+        window.location.replace(`${prefix}login.html`);
+        return user;
+      }
     }
 
     const isAdmin = user.role === 'admin';
@@ -1405,7 +1525,10 @@ const AetherApp = (() => {
       method: 'PATCH',
       body: JSON.stringify({ name: trimmed })
     });
-    return { isMock: false, data };
+    return {
+      isMock: false,
+      data: { ...data, initials: computeInitials(data.name || trimmed) }
+    };
   }
 
   async function changePassword({ currentPassword, newPassword }) {
@@ -1425,6 +1548,24 @@ const AetherApp = (() => {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword })
     });
+    return { isMock: false, data };
+  }
+
+  async function setupMfa() {
+    const data = await request('/account/mfa/setup', { method: 'POST' });
+    return { isMock: false, data };
+  }
+
+  async function enableMfa({ code }) {
+    const data = await request('/account/mfa/enable', {
+      method: 'POST',
+      body: JSON.stringify({ code })
+    });
+    return { isMock: false, data };
+  }
+
+  async function disableMfa() {
+    const data = await request('/account/mfa/disable', { method: 'POST' });
     return { isMock: false, data };
   }
 
@@ -1527,6 +1668,7 @@ const AetherApp = (() => {
   return {
     CONFIG,
     login,
+    verifyLoginOtp,
     register,
     logout,
     getCurrentUser,
@@ -1536,10 +1678,10 @@ const AetherApp = (() => {
     renameFile,
     deleteFile,
     getDownloadUrl,
+    saveDownload,
     getSharedFiles,
     getFileAccessList,
     shareFileWithUser,
-    updateShareRole,
     revokeShareAccess,
     removeSharedWithMeItem,
     getTrashFiles,
@@ -1549,6 +1691,9 @@ const AetherApp = (() => {
     getStorageOverview,
     updateProfile,
     changePassword,
+    setupMfa,
+    enableMfa,
+    disableMfa,
     getAdminDashboardData,
     getAdminUsers,
     updateAdminUser,

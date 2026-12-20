@@ -184,6 +184,23 @@
   background: linear-gradient(90deg, rgba(161, 139, 255, 0.1), rgba(85, 214, 210, 0.035));
 }
 
+.ae-files-table th:last-child,
+.ae-files-table td:last-child {
+  position: sticky;
+  right: 0;
+  min-width: 220px;
+  background: var(--ae-bg-surface);
+  box-shadow: -8px 0 12px rgba(9, 13, 24, 0.2);
+}
+
+.ae-files-table th:last-child {
+  z-index: 2;
+}
+
+.ae-files-table td:last-child {
+  z-index: 1;
+}
+
 .ae-file-cell {
   display: flex;
   align-items: center;

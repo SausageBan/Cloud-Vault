@@ -1,16 +1,312 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aether</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aether — Sign In</title>
+  <style>
+    :root {
+      --bg: #0f141c;
+      --panel: #161d28;
+      --panel-2: #1d2635;
+      --border: #2b374b;
+      --text: #e8eef7;
+      --muted: #96a4b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --error-bg: rgba(239, 68, 68, 0.14);
+      --error-border: rgba(239, 68, 68, 0.45);
+      --error-text: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.75rem;
+    }
+
+    .brand {
+      margin-bottom: 1.25rem;
+    }
+
+    .brand h1 {
+      font-size: 1.5rem;
+      letter-spacing: 0.02em;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      background: var(--panel-2);
+      padding: 0.3rem;
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab-btn {
+      padding: 0.5rem;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--panel);
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 0.9rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    input:focus {
+      outline: 2px solid rgba(59, 130, 246, 0.45);
+      border-color: var(--accent);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 0.65rem 1rem;
+      border: none;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 0.25rem;
+    }
+
+    .submit-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .alert {
+      display: none;
+      padding: 0.65rem 0.8rem;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    .alert.visible {
+      display: block;
+    }
+
+    .checking {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    .fallback {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .fallback a {
+      color: var(--accent);
+    }
+  </style>
 </head>
 <body>
+  <main class="shell">
+    <div class="brand">
+      <h1>Aether</h1>
+      <p>Cloud storage backed by PostgreSQL &amp; Google Drive</p>
+    </div>
+
+    <div id="checkingMsg" class="checking">Checking session...</div>
+
+    <div id="authGate" style="display: none;">
+      <div class="tabs" role="tablist">
+        <button id="loginTab" class="tab-btn active" type="button" role="tab" aria-selected="true">Sign In</button>
+        <button id="registerTab" class="tab-btn" type="button" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <div id="alertBox" class="alert" role="alert"></div>
+
+      <form id="authForm">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" value="dev@aether.local" required />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" value="secret123" minlength="6" required />
+        </div>
+
+        <button id="submitBtn" class="submit-btn" type="submit">Sign In</button>
+      </form>
+    </div>
+
+    <noscript>
+      <p class="fallback">JavaScript is required to sign in. <a href="Frontend/dashboard.html">Open dashboard</a></p>
+    </noscript>
+  </main>
+
   <script>
-    window.location.replace('Frontend/dashboard.html');
+    const API_BASE = "http://localhost:5000/api/v1";
+    const TOKEN_KEY = "aether_token";
+    const DASHBOARD_URL = "Frontend/dashboard.html";
+
+    let mode = "login"; // "login" | "register"
+
+    const checkingMsg = document.getElementById("checkingMsg");
+    const authGate = document.getElementById("authGate");
+    const loginTab = document.getElementById("loginTab");
+    const registerTab = document.getElementById("registerTab");
+    const authForm = document.getElementById("authForm");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const submitBtn = document.getElementById("submitBtn");
+    const alertBox = document.getElementById("alertBox");
+
+    function showError(msg) {
+      alertBox.textContent = msg;
+      alertBox.classList.add("visible");
+    }
+
+    function clearError() {
+      alertBox.textContent = "";
+      alertBox.classList.remove("visible");
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      clearError();
+      const isLogin = mode === "login";
+      loginTab.classList.toggle("active", isLogin);
+      loginTab.setAttribute("aria-selected", String(isLogin));
+      registerTab.classList.toggle("active", !isLogin);
+      registerTab.setAttribute("aria-selected", String(!isLogin));
+      submitBtn.textContent = isLogin ? "Sign In" : "Create Account";
+      passwordInput.setAttribute("autocomplete", isLogin ? "current-password" : "new-password");
+    }
+
+    loginTab.addEventListener("click", () => setMode("login"));
+    registerTab.addEventListener("click", () => setMode("register"));
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+
+      const email = emailInput.value.trim().toLowerCase();
+      const password = passwordInput.value;
+      const endpoint = mode === "login" ? "/auth/login" : "/auth/register";
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = mode === "login" ? "Signing in..." : "Creating account...";
+
+      try {
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Authentication failed");
+        }
+
+        if (!data.token) {
+          throw new Error("No token returned by server");
+        }
+
+        localStorage.setItem(TOKEN_KEY, data.token);
+        window.location.replace(DASHBOARD_URL);
+      } catch (err) {
+        showError(err.message || "Unable to reach backend");
+        submitBtn.disabled = false;
+        submitBtn.textContent = mode === "login" ? "Sign In" : "Create Account";
+      }
+    });
+
+    (async function checkExistingSession() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        checkingMsg.style.display = "none";
+        authGate.style.display = "block";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.ok) {
+          window.location.replace(DASHBOARD_URL);
+          return;
+        }
+
+        localStorage.removeItem(TOKEN_KEY);
+      } catch {
+        // Backend unreachable or network error: show login form cleanly
+      }
+
+      checkingMsg.style.display = "none";
+      authGate.style.display = "block";
+    })();
   </script>
-  <noscript>
-    <p>Open Aether: <a href="Frontend/dashboard.html">Continue to the dashboard</a></p>
-  </noscript>
 </body>
 </html>

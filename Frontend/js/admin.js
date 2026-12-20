@@ -44,6 +44,76 @@ async function initProfilePage() {
   if (roleBadge) roleBadge.textContent = user.role === 'admin' ? 'Administrator' : 'Registered Member';
   if (avatarBox) avatarBox.textContent = user.initials || 'U';
 
+  let mfaEnabled = Boolean(user.mfaEnabled);
+  const mfaStatus = document.getElementById('aeMfaStatus');
+  const mfaEnableButton = document.getElementById('aeMfaEnableButton');
+  const mfaDisableButton = document.getElementById('aeMfaDisableButton');
+  const mfaModalElement = document.getElementById('aeMfaSetupModal');
+  const mfaModal = mfaModalElement ? bootstrap.Modal.getOrCreateInstance(mfaModalElement) : null;
+  const renderMfaState = () => {
+    if (mfaStatus) {
+      mfaStatus.textContent = mfaEnabled ? 'Enabled' : 'Disabled';
+      mfaStatus.className = `ae-pill ${mfaEnabled ? 'ae-pill-private' : 'ae-pill-mock'}`;
+    }
+    mfaEnableButton?.classList.toggle('d-none', mfaEnabled);
+    mfaDisableButton?.classList.toggle('d-none', !mfaEnabled);
+  };
+  renderMfaState();
+
+  mfaEnableButton?.addEventListener('click', async () => {
+    mfaEnableButton.disabled = true;
+    try {
+      const setup = await AetherApp.setupMfa();
+      document.getElementById('aeMfaQrCode').src = setup.data.qrCodeDataUrl;
+      document.getElementById('aeMfaManualKey').textContent = setup.data.manualKey;
+      document.getElementById('aeMfaEnableCode').value = '';
+      mfaModal?.show();
+    } catch (err) {
+      AetherApp.showToast(err.message || 'Unable to start authenticator setup.', 'danger');
+    } finally {
+      mfaEnableButton.disabled = false;
+    }
+  });
+
+  document.getElementById('aeMfaEnableForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const codeInput = document.getElementById('aeMfaEnableCode');
+    const verifyButton = document.getElementById('aeMfaVerifyButton');
+    verifyButton.disabled = true;
+    try {
+      await AetherApp.enableMfa({ code: codeInput.value.trim() });
+      mfaEnabled = true;
+      renderMfaState();
+      mfaModal?.hide();
+      AetherApp.showToast('Microsoft Authenticator is enabled for sign-in.', 'success');
+    } catch (err) {
+      AetherApp.showToast(err.message || 'Unable to verify the authenticator code.', 'danger');
+    } finally {
+      verifyButton.disabled = false;
+    }
+  });
+
+  mfaDisableButton?.addEventListener('click', async () => {
+    const confirmed = await AetherApp.confirmAction({
+      title: 'Disable multi-factor authentication',
+      message: 'Your account will no longer require an authenticator code when signing in.',
+      confirmLabel: 'Disable MFA'
+    });
+    if (!confirmed) return;
+
+    mfaDisableButton.disabled = true;
+    try {
+      await AetherApp.disableMfa();
+      mfaEnabled = false;
+      renderMfaState();
+      AetherApp.showToast('Multi-factor authentication is disabled.', 'success');
+    } catch (err) {
+      AetherApp.showToast(err.message || 'Unable to disable multi-factor authentication.', 'danger');
+    } finally {
+      mfaDisableButton.disabled = false;
+    }
+  });
+
   const profileForm = document.getElementById('aeProfileDetailsForm');
   profileForm?.addEventListener('submit', async (e) => {
     e.preventDefault();

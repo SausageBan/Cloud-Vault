@@ -118,6 +118,9 @@ function updateStrengthMeter(password) {
 function setupLoginForm(form) {
   const emailInput = document.getElementById('aeLoginEmail');
   const passwordInput = document.getElementById('aeLoginPassword');
+  const otpGroup = document.getElementById('aeLoginOtpGroup');
+  const otpInput = document.getElementById('aeLoginOtp');
+  const otpBackButton = document.getElementById('aeLoginOtpBack');
   const rememberInput = document.getElementById('aeRememberMe');
   const emailError = document.getElementById('aeLoginEmailError');
   const passwordError = document.getElementById('aeLoginPasswordError');
@@ -125,9 +128,17 @@ function setupLoginForm(form) {
   const submitBtn = document.getElementById('aeLoginSubmitBtn');
   const submitLabel = document.getElementById('aeLoginBtnText');
   const submitSpinner = document.getElementById('aeLoginSpinner');
+  let mfaToken = null;
 
   emailInput?.addEventListener('input', () => setFieldError(emailInput, emailError, ''));
   passwordInput?.addEventListener('input', () => setFieldError(passwordInput, passwordError, ''));
+  otpBackButton?.addEventListener('click', () => {
+    mfaToken = null;
+    otpInput.value = '';
+    otpGroup?.classList.add('d-none');
+    if (submitLabel) submitLabel.textContent = 'Sign In';
+    hideBanner(banner);
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -137,29 +148,44 @@ function setupLoginForm(form) {
     const password = passwordInput?.value || '';
     const rememberMe = Boolean(rememberInput?.checked);
 
-    let valid = true;
-    if (!email) {
-      valid = setFieldError(emailInput, emailError, 'Email address is required.');
-    } else if (!isValidEmail(email)) {
-      valid = setFieldError(emailInput, emailError, 'Enter a valid email address.');
-    } else {
-      setFieldError(emailInput, emailError, '');
-    }
+    if (!mfaToken) {
+      let valid = true;
+      if (!email) {
+        valid = setFieldError(emailInput, emailError, 'Email address is required.');
+      } else if (!isValidEmail(email)) {
+        valid = setFieldError(emailInput, emailError, 'Enter a valid email address.');
+      } else {
+        setFieldError(emailInput, emailError, '');
+      }
 
-    if (!password) {
-      valid = setFieldError(passwordInput, passwordError, 'Password is required.');
-    } else {
-      setFieldError(passwordInput, passwordError, '');
-    }
+      if (!password) {
+        valid = setFieldError(passwordInput, passwordError, 'Password is required.');
+      } else {
+        setFieldError(passwordInput, passwordError, '');
+      }
 
-    if (!valid) return;
+      if (!valid) return;
+    } else if (!/^\d{6}$/.test((otpInput?.value || '').trim())) {
+      showBanner(banner, 'Enter the 6-digit code from your authenticator app.', 'danger');
+      return;
+    }
 
     submitBtn.disabled = true;
     submitSpinner?.classList.remove('d-none');
-    if (submitLabel) submitLabel.textContent = 'Signing in...';
+    if (submitLabel) submitLabel.textContent = mfaToken ? 'Verifying...' : 'Signing in...';
 
     try {
-      const res = await AetherApp.login({ email, password, rememberMe });
+      const res = mfaToken
+        ? await AetherApp.verifyLoginOtp({ mfaToken, code: otpInput.value.trim() })
+        : await AetherApp.login({ email, password, rememberMe });
+      if (res.data.mfaRequired === true) {
+        mfaToken = res.data.mfaToken;
+        otpGroup?.classList.remove('d-none');
+        if (submitLabel) submitLabel.textContent = 'Verify Code';
+        showBanner(banner, 'Enter the 6-digit code from your authenticator app.', 'info');
+        otpInput?.focus();
+        return;
+      }
       showBanner(
         banner,
         `Signed in${res.isMock ? ' (Mock Preview)' : ''}. Redirecting to dashboard...`,
@@ -170,9 +196,12 @@ function setupLoginForm(form) {
       }, 600);
     } catch (err) {
       showBanner(banner, err.message || 'Unable to sign in. Check your credentials.', 'danger');
+    } finally {
       submitBtn.disabled = false;
       submitSpinner?.classList.add('d-none');
-      if (submitLabel) submitLabel.textContent = 'Sign In';
+      if (submitLabel && submitLabel.textContent !== 'Verify Code') {
+        submitLabel.textContent = mfaToken ? 'Verify Code' : 'Sign In';
+      }
     }
   });
 }

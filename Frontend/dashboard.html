@@ -18,7 +18,7 @@
       <div id="aeHeaderMount"></div>
 
       <main class="ae-content">
-        <div class="ae-page-header">
+        <header class="ae-page-header">
           <div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
               <h1 class="ae-page-title" id="aeWelcomeHeading">Welcome back</h1>
@@ -39,14 +39,14 @@
               <span>Upload Files</span>
             </button>
           </div>
-        </div>
+        </header>
 
         <div id="aeDashboardError" class="alert alert-danger d-none" role="alert"></div>
 
         <!-- Metric Cards -->
         <section aria-label="Storage and file metrics" class="row g-3 mb-4">
           <div class="col-12 col-sm-6 col-xl-3">
-            <div class="ae-metric-card">
+            <article class="ae-metric-card">
               <div>
                 <div class="ae-metric-label">Total Files</div>
                 <div class="ae-metric-value" id="aeMetricTotalFiles">
@@ -55,11 +55,11 @@
                 <div class="ae-metric-meta">Active files in workspace</div>
               </div>
               <span class="ae-metric-icon blue"><i class="bi bi-files"></i></span>
-            </div>
+            </article>
           </div>
 
           <div class="col-12 col-sm-6 col-xl-3">
-            <div class="ae-metric-card">
+            <article class="ae-metric-card">
               <div>
                 <div class="ae-metric-label">Shared Files</div>
                 <div class="ae-metric-value" id="aeMetricSharedFiles">
@@ -68,11 +68,11 @@
                 <div class="ae-metric-meta">Accessible by collaborators</div>
               </div>
               <span class="ae-metric-icon cyan"><i class="bi bi-people"></i></span>
-            </div>
+            </article>
           </div>
 
           <div class="col-12 col-sm-6 col-xl-3">
-            <div class="ae-metric-card">
+            <article class="ae-metric-card">
               <div>
                 <div class="ae-metric-label">Storage Used</div>
                 <div class="ae-metric-value" id="aeMetricUsedStorage">
@@ -81,11 +81,11 @@
                 <div class="ae-metric-meta">Private S3 object storage</div>
               </div>
               <span class="ae-metric-icon amber"><i class="bi bi-hdd"></i></span>
-            </div>
+            </article>
           </div>
 
           <div class="col-12 col-sm-6 col-xl-3">
-            <div class="ae-metric-card">
+            <article class="ae-metric-card">
               <div>
                 <div class="ae-metric-label">Available Storage</div>
                 <div class="ae-metric-value" id="aeMetricAvailableStorage">
@@ -94,7 +94,7 @@
                 <div class="ae-metric-meta">Remaining account quota</div>
               </div>
               <span class="ae-metric-icon green"><i class="bi bi-check-circle"></i></span>
-            </div>
+            </article>
           </div>
         </section>
 
@@ -107,7 +107,8 @@
             </div>
             <span class="small fw-semibold" style="color: var(--ae-accent-cyan);" id="aeStorageSummaryText">Loading...</span>
           </div>
-          <div class="ae-progress">
+          <div class="ae-progress" role="progressbar" aria-label="Storage quota used"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="aeStorageProgress">
             <div id="aeMainStorageBar" class="ae-progress-bar" style="width: 0%;"></div>
           </div>
           <div id="aeQuotaWarningText" class="small text-warning mt-2 d-none"></div>
@@ -116,27 +117,27 @@
         <!-- Recent Files & Activity -->
         <div class="row g-4">
           <div class="col-12 col-xl-8">
-            <section class="ae-card h-100" aria-label="Recent Files">
-              <div class="ae-card-header">
+            <section class="ae-card h-100" aria-labelledby="aeRecentFilesTitle">
+              <header class="ae-card-header">
                 <div>
-                  <h2 class="ae-card-title">Recent Files</h2>
+                  <h2 class="ae-card-title" id="aeRecentFilesTitle">Recent Files</h2>
                   <p class="ae-card-subtitle">Quick access to your latest uploaded and modified documents</p>
                 </div>
                 <a href="pages/my-files.html" class="small text-decoration-none" style="color: var(--ae-primary);">
                   View all <i class="bi bi-arrow-right"></i>
                 </a>
-              </div>
+              </header>
 
               <div class="ae-table-wrap" id="aeRecentTableWrap">
                 <table class="ae-table">
                   <thead>
                     <tr>
-                      <th>Name</th>
-                      <th>Type</th>
-                      <th>Modified</th>
-                      <th>Size</th>
-                      <th>Sharing</th>
-                      <th class="text-end">Actions</th>
+                      <th scope="col">Name</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Modified</th>
+                      <th scope="col">Size</th>
+                      <th scope="col">Sharing</th>
+                      <th scope="col" class="text-end">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="aeRecentFilesBody">
@@ -159,13 +160,13 @@
           </div>
 
           <div class="col-12 col-xl-4">
-            <section class="ae-card h-100" aria-label="Recent Activity">
-              <div class="ae-card-header">
+            <section class="ae-card h-100" aria-labelledby="aeRecentActivityTitle">
+              <header class="ae-card-header">
                 <div>
-                  <h2 class="ae-card-title">Recent Activity</h2>
+                  <h2 class="ae-card-title" id="aeRecentActivityTitle">Recent Activity</h2>
                   <p class="ae-card-subtitle">Audit log of recent file and sharing events</p>
                 </div>
-              </div>
+              </header>
               <div id="aeActivityFeedList">
                 <p class="text-muted small mb-0">Loading activity...</p>
               </div>

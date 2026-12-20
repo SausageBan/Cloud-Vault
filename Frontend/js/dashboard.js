@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (res.isMock) {
             AetherApp.showToast(res.message, 'info');
           } else if (res.downloadUrl) {
-            window.location.assign(res.downloadUrl);
+            AetherApp.saveDownload(res.downloadUrl, res.fileName || file.name);
           }
         } catch (err) {
           AetherApp.showToast(err.message, 'danger');
